@@ -7,6 +7,7 @@ dependencies = [
     "microtools-audit",
     "microtools-notify",
     "microtools-settings",
+    "microtools-auth",
 ]
 
 [tool.uv.sources]
@@ -14,6 +15,7 @@ microtools-core = { workspace = true }
 microtools-audit = { workspace = true }
 microtools-notify = { workspace = true }
 microtools-settings = { workspace = true }
+microtools-auth = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
