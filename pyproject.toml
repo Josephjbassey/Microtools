@@ -25,6 +25,11 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
+DJANGO_SETTINGS_MODULE = "sandbox.settings"
+pythonpath = ["sandbox"]
+
+[tool.ruff]
+extend-exclude = ["**/migrations/*.py"]
 
 [tool.pyright]
 venvPath = "."
