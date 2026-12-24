@@ -1,5 +1,4 @@
 import pytest
-
 from microtools_core.adapters.in_memory_event_bus import InMemoryEventBus
 from microtools_core.domain.events import DomainEvent
 from microtools_notify.application.use_cases import (

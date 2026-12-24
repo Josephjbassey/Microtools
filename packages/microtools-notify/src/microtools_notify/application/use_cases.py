@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from microtools_core.domain.events import DomainEvent
 from microtools_core.ports.event_bus import EventBusPort
+
 from microtools_notify.application.ports import (
     NotificationRepositoryPort,
     NotificationSenderPort,
