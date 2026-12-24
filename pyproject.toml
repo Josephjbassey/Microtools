@@ -1,0 +1,22 @@
+[project]
+name = "microtools-workspace"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["microtools-core"]
+
+[tool.uv.sources]
+microtools-core = { workspace = true }
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "import-linter>=2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["packages"]
