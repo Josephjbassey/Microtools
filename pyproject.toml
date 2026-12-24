@@ -2,10 +2,14 @@
 name = "microtools-workspace"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["microtools-core"]
+dependencies = [
+    "microtools-core",
+    "microtools-audit",
+]
 
 [tool.uv.sources]
 microtools-core = { workspace = true }
+microtools-audit = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -16,7 +20,16 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "import-linter>=2.0",
+    "pytest-django>=4.9",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+extraPaths = [
+    "packages/microtools-core/src",
+    "packages/microtools-audit/src",
+]
