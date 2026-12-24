@@ -495,6 +495,7 @@ dependencies = [
     { name = "microtools-audit" },
     { name = "microtools-core" },
     { name = "microtools-notify" },
+    { name = "microtools-settings" },
 ]
 
 [package.dev-dependencies]
@@ -512,6 +513,7 @@ requires-dist = [
     { name = "microtools-audit", editable = "packages/microtools-audit" },
     { name = "microtools-core", editable = "packages/microtools-core" },
     { name = "microtools-notify", editable = "packages/microtools-notify" },
+    { name = "microtools-settings", editable = "packages/microtools-settings" },
 ]
 
 [package.metadata.requires-dev]

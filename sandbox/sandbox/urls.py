@@ -21,4 +21,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("audit/", include("microtools_audit.django_app.urls")),
     path("notify/", include("microtools_notify.django_app.urls")),
+    path("settings/", include("microtools_settings.django_app.urls")),
 ]

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     #Microtools
     "microtools_audit.django_app",
     "microtools_notify.django_app",
+    "microtools_settings.django_app",
 ]
 
 MIDDLEWARE = [
