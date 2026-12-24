@@ -19,5 +19,6 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("audit/", include("microtools_audit.django_app.urls"))
+    path("audit/", include("microtools_audit.django_app.urls")),
+    path("notify/", include("microtools_notify.django_app.urls")),
 ]
