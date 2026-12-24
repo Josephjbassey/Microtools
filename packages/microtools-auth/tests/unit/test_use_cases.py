@@ -1,7 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-
 from microtools_auth.application.use_cases import (
     CreateApiKeyCommand,
     CreateApiKeyUseCase,
