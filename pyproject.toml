@@ -5,11 +5,13 @@ requires-python = ">=3.11"
 dependencies = [
     "microtools-core",
     "microtools-audit",
+    "microtools-notify",
 ]
 
 [tool.uv.sources]
 microtools-core = { workspace = true }
 microtools-audit = { workspace = true }
+microtools-notify = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
