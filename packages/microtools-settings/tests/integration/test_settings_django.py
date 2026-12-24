@@ -1,6 +1,5 @@
 import pytest
 from django.test import Client
-
 from microtools_audit.django_app.models import AuditLog
 from microtools_core.runtime import get_event_bus
 from microtools_settings.adapters.django_repo import DjangoSettingsRepository

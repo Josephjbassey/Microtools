@@ -1,5 +1,4 @@
 from django.apps import AppConfig
-
 from microtools_core.domain.manifest import PluginManifest
 from microtools_core.runtime import get_registry
 
