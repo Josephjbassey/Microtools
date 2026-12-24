@@ -12,6 +12,7 @@ members = [
     "microtools-audit",
     "microtools-core",
     "microtools-notify",
+    "microtools-settings",
     "microtools-workspace",
 ]
 
@@ -458,6 +459,22 @@ source = { editable = "packages/microtools-core" }
 name = "microtools-notify"
 version = "0.1.0"
 source = { editable = "packages/microtools-notify" }
+dependencies = [
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "microtools-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.0" },
+    { name = "microtools-core", editable = "packages/microtools-core" },
+]
+
+[[package]]
+name = "microtools-settings"
+version = "0.1.0"
+source = { editable = "packages/microtools-settings" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },

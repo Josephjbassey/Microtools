@@ -1,0 +1,19 @@
+from typing import Protocol
+
+from microtools_settings.domain.entities import SettingEntry
+
+
+class SettingsRepositoryPort(Protocol):
+    def get(self, key: str) -> SettingEntry | None: ...
+
+    def set(self, entry: SettingEntry) -> SettingEntry: ...
+
+    def list_all(self) -> list[SettingEntry]: ...
+
+
+class SettingsCachePort(Protocol):
+    def get(self, key: str) -> SettingEntry | None: ...
+
+    def set(self, entry: SettingEntry) -> None: ...
+
+    def invalidate(self, key: str) -> None: ...
