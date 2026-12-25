@@ -1,0 +1,19 @@
+from typing import Protocol
+
+from microtools_files.domain.entities import StoredFile
+
+
+class FileStoragePort(Protocol):
+    def save(self, storage_key: str, content: bytes, content_type: str) -> str: ...
+
+    def get_url(self, storage_key: str, expires_in: int = 300) -> str: ...
+
+    def delete(self, storage_key: str) -> None: ...
+
+
+class FileRepositoryPort(Protocol):
+    def save(self, file: StoredFile) -> StoredFile: ...
+
+    def get(self, file_id: str) -> StoredFile | None: ...
+
+    def delete(self, file_id: str) -> None: ...

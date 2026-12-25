@@ -9,6 +9,7 @@ dependencies = [
     "microtools-settings",
     "microtools-auth",
     "microtools-rbac",
+    "microtools-files",
 ]
 
 [tool.uv.sources]
@@ -18,6 +19,7 @@ microtools-notify = { workspace = true }
 microtools-settings = { workspace = true }
 microtools-auth = { workspace = true }
 microtools-rbac = { workspace = true }
+microtools-files = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -37,6 +39,81 @@ testpaths = ["packages"]
 addopts = ["--import-mode=importlib"]
 DJANGO_SETTINGS_MODULE = "sandbox.settings"
 pythonpath = ["sandbox"]
+
+[tool.importlinter]
+include_external_packages = true
+root_packages = [
+    "microtools_core",
+    "microtools_audit",
+    "microtools_notify",
+    "microtools_settings",
+    "microtools_auth",
+    "microtools_rbac",
+]
+
+[[tool.importlinter.contracts]]
+name = "Plugins are independent (no cross-plugin imports)"
+type = "independence"
+modules = [
+    "microtools_audit",
+    "microtools_notify",
+    "microtools_settings",
+    "microtools_auth",
+    "microtools_rbac",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain layer must not import outer layers"
+type = "forbidden"
+source_modules = [
+    "microtools_audit.domain",
+    "microtools_notify.domain",
+    "microtools_settings.domain",
+    "microtools_auth.domain",
+    "microtools_rbac.domain",
+]
+forbidden_modules = [
+    "django",
+    "microtools_audit.application",
+    "microtools_audit.adapters",
+    "microtools_audit.django_app",
+    "microtools_notify.application",
+    "microtools_notify.adapters",
+    "microtools_notify.django_app",
+    "microtools_settings.application",
+    "microtools_settings.adapters",
+    "microtools_settings.django_app",
+    "microtools_auth.application",
+    "microtools_auth.adapters",
+    "microtools_auth.django_app",
+    "microtools_rbac.application",
+    "microtools_rbac.adapters",
+    "microtools_rbac.django_app",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application layer must not import adapters or Django"
+type = "forbidden"
+source_modules = [
+    "microtools_audit.application",
+    "microtools_notify.application",
+    "microtools_settings.application",
+    "microtools_auth.application",
+    "microtools_rbac.application",
+]
+forbidden_modules = [
+    "django",
+    "microtools_audit.adapters",
+    "microtools_audit.django_app",
+    "microtools_notify.adapters",
+    "microtools_notify.django_app",
+    "microtools_settings.adapters",
+    "microtools_settings.django_app",
+    "microtools_auth.adapters",
+    "microtools_auth.django_app",
+    "microtools_rbac.adapters",
+    "microtools_rbac.django_app",
+]
 
 [tool.ruff]
 extend-exclude = ["**/migrations/*.py"]

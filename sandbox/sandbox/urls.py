@@ -24,4 +24,5 @@ urlpatterns = [
     path("settings/", include("microtools_settings.django_app.urls")),
     path("auth/", include("microtools_auth.django_app.urls")),
     path("rbac/", include("microtools_rbac.django_app.urls")),
+    path("files/", include("microtools_files.django_app.urls")),
 ]
