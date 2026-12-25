@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "microtools_notify.django_app",
     "microtools_settings.django_app",
     "microtools_auth.django_app",
+    "microtools_rbac.django_app",
 ]
 
 MIDDLEWARE = [

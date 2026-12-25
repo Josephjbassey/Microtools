@@ -1,0 +1,13 @@
+from typing import Protocol
+
+from microtools_rbac.domain.entities import Role, RoleAssignment
+
+
+class RbacRepositoryPort(Protocol):
+    def save_role(self, role: Role) -> Role: ...
+
+    def get_role(self, name: str) -> Role | None: ...
+
+    def assign_role(self, assignment: RoleAssignment) -> RoleAssignment: ...
+
+    def list_assignments(self, subject_id: str) -> list[RoleAssignment]: ...

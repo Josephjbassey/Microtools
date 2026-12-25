@@ -13,6 +13,7 @@ members = [
     "microtools-auth",
     "microtools-core",
     "microtools-notify",
+    "microtools-rbac",
     "microtools-settings",
     "microtools-workspace",
 ]
@@ -489,6 +490,22 @@ requires-dist = [
 ]
 
 [[package]]
+name = "microtools-rbac"
+version = "0.1.0"
+source = { editable = "packages/microtools-rbac" }
+dependencies = [
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "microtools-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.0" },
+    { name = "microtools-core", editable = "packages/microtools-core" },
+]
+
+[[package]]
 name = "microtools-settings"
 version = "0.1.0"
 source = { editable = "packages/microtools-settings" }
@@ -513,6 +530,7 @@ dependencies = [
     { name = "microtools-auth" },
     { name = "microtools-core" },
     { name = "microtools-notify" },
+    { name = "microtools-rbac" },
     { name = "microtools-settings" },
 ]
 
@@ -532,6 +550,7 @@ requires-dist = [
     { name = "microtools-auth", editable = "packages/microtools-auth" },
     { name = "microtools-core", editable = "packages/microtools-core" },
     { name = "microtools-notify", editable = "packages/microtools-notify" },
+    { name = "microtools-rbac", editable = "packages/microtools-rbac" },
     { name = "microtools-settings", editable = "packages/microtools-settings" },
 ]
 

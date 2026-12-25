@@ -23,4 +23,5 @@ urlpatterns = [
     path("notify/", include("microtools_notify.django_app.urls")),
     path("settings/", include("microtools_settings.django_app.urls")),
     path("auth/", include("microtools_auth.django_app.urls")),
+    path("rbac/", include("microtools_rbac.django_app.urls")),
 ]
