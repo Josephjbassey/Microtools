@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "microtools_auth.django_app",
     "microtools_rbac.django_app",
     "microtools_files.django_app",
+    "microtools_webhooks.django_app",
 ]
 
 MIDDLEWARE = [
