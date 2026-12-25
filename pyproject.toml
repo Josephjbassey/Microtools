@@ -12,6 +12,7 @@ dependencies = [
     "microtools-files",
     "microtools-webhooks",
     "microtools-billing",
+    "microtools-orgs",
 ]
 
 [tool.uv.sources]
@@ -24,6 +25,7 @@ microtools-rbac = { workspace = true }
 microtools-files = { workspace = true }
 microtools-webhooks = { workspace = true }
 microtools-billing = { workspace = true }
+microtools-orgs = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]

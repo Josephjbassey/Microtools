@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "microtools_files.django_app",
     "microtools_webhooks.django_app",
     "microtools_billing.django_app",
+    "microtools_orgs.django_app",
 ]
 
 MIDDLEWARE = [
