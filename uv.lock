@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "microtools-audit",
     "microtools-auth",
+    "microtools-billing",
     "microtools-core",
     "microtools-files",
     "microtools-notify",
@@ -471,6 +472,22 @@ requires-dist = [
 ]
 
 [[package]]
+name = "microtools-billing"
+version = "0.1.0"
+source = { editable = "packages/microtools-billing" }
+dependencies = [
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "microtools-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.0" },
+    { name = "microtools-core", editable = "packages/microtools-core" },
+]
+
+[[package]]
 name = "microtools-core"
 version = "0.1.0"
 source = { editable = "packages/microtools-core" }
@@ -562,6 +579,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "microtools-audit" },
     { name = "microtools-auth" },
+    { name = "microtools-billing" },
     { name = "microtools-core" },
     { name = "microtools-files" },
     { name = "microtools-notify" },
@@ -584,6 +602,7 @@ dev = [
 requires-dist = [
     { name = "microtools-audit", editable = "packages/microtools-audit" },
     { name = "microtools-auth", editable = "packages/microtools-auth" },
+    { name = "microtools-billing", editable = "packages/microtools-billing" },
     { name = "microtools-core", editable = "packages/microtools-core" },
     { name = "microtools-files", editable = "packages/microtools-files" },
     { name = "microtools-notify", editable = "packages/microtools-notify" },
