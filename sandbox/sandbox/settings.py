@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "microtools_billing.django_app",
     "microtools_orgs.django_app",
     "microtools_ratelimit.django_app",
+    "microtools_ai.django_app",
 ]
 
 MIDDLEWARE = [
