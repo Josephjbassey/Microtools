@@ -9,5 +9,8 @@ description = "Core contracts, plugin registry, and event bus for Microtools."
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+microtools-skill = "microtools_core.skill_cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/microtools_core"]
