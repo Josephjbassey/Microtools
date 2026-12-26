@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "microtools"
+version = "0.3.0"
+description = "Meta-package for Microtools — install only the Clean Architecture Django plugins you need."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "microtools-core>=3.0.0",
+]
+
+[project.optional-dependencies]
+audit = ["microtools-audit>=0.3.0"]
+notify = ["microtools-notify>=0.3.0"]
+settings = ["microtools-settings>=0.3.0"]
+auth = ["microtools-auth>=0.3.0"]
+rbac = ["microtools-rbac>=0.3.0"]
+files = ["microtools-files>=0.3.0"]
+webhooks = ["microtools-webhooks>=0.3.0"]
+billing = ["microtools-billing>=0.3.0"]
+orgs = ["microtools-orgs>=0.3.0"]
+ratelimit = ["microtools-ratelimit>=0.3.0"]
+ai = ["microtools-ai>=0.3.0"]
+all = [
+    "microtools-audit>=0.3.0",
+    "microtools-notify>=0.3.0",
+    "microtools-settings>=0.3.0",
+    "microtools-auth>=0.3.0",
+    "microtools-rbac>=0.3.0",
+    "microtools-files>=0.3.0",
+    "microtools-webhooks>=0.3.0",
+    "microtools-billing>=0.3.0",
+    "microtools-orgs>=0.3.0",
+    "microtools-ratelimit>=0.3.0",
+    "microtools-ai>=0.3.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/microtools_meta"]

@@ -11,6 +11,7 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "microtools",
     "microtools-ai",
     "microtools-audit",
     "microtools-auth",
@@ -943,8 +944,92 @@ wheels = [
 ]
 
 [[package]]
+name = "microtools"
+version = "0.3.0"
+source = { editable = "packages/microtools" }
+dependencies = [
+    { name = "microtools-core" },
+]
+
+[package.optional-dependencies]
+ai = [
+    { name = "microtools-ai" },
+]
+all = [
+    { name = "microtools-ai" },
+    { name = "microtools-audit" },
+    { name = "microtools-auth" },
+    { name = "microtools-billing" },
+    { name = "microtools-files" },
+    { name = "microtools-notify" },
+    { name = "microtools-orgs" },
+    { name = "microtools-ratelimit" },
+    { name = "microtools-rbac" },
+    { name = "microtools-settings" },
+    { name = "microtools-webhooks" },
+]
+audit = [
+    { name = "microtools-audit" },
+]
+auth = [
+    { name = "microtools-auth" },
+]
+billing = [
+    { name = "microtools-billing" },
+]
+files = [
+    { name = "microtools-files" },
+]
+notify = [
+    { name = "microtools-notify" },
+]
+orgs = [
+    { name = "microtools-orgs" },
+]
+ratelimit = [
+    { name = "microtools-ratelimit" },
+]
+rbac = [
+    { name = "microtools-rbac" },
+]
+settings = [
+    { name = "microtools-settings" },
+]
+webhooks = [
+    { name = "microtools-webhooks" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "microtools-ai", marker = "extra == 'ai'", editable = "packages/microtools-ai" },
+    { name = "microtools-ai", marker = "extra == 'all'", editable = "packages/microtools-ai" },
+    { name = "microtools-audit", marker = "extra == 'all'", editable = "packages/microtools-audit" },
+    { name = "microtools-audit", marker = "extra == 'audit'", editable = "packages/microtools-audit" },
+    { name = "microtools-auth", marker = "extra == 'all'", editable = "packages/microtools-auth" },
+    { name = "microtools-auth", marker = "extra == 'auth'", editable = "packages/microtools-auth" },
+    { name = "microtools-billing", marker = "extra == 'all'", editable = "packages/microtools-billing" },
+    { name = "microtools-billing", marker = "extra == 'billing'", editable = "packages/microtools-billing" },
+    { name = "microtools-core", editable = "packages/microtools-core" },
+    { name = "microtools-files", marker = "extra == 'all'", editable = "packages/microtools-files" },
+    { name = "microtools-files", marker = "extra == 'files'", editable = "packages/microtools-files" },
+    { name = "microtools-notify", marker = "extra == 'all'", editable = "packages/microtools-notify" },
+    { name = "microtools-notify", marker = "extra == 'notify'", editable = "packages/microtools-notify" },
+    { name = "microtools-orgs", marker = "extra == 'all'", editable = "packages/microtools-orgs" },
+    { name = "microtools-orgs", marker = "extra == 'orgs'", editable = "packages/microtools-orgs" },
+    { name = "microtools-ratelimit", marker = "extra == 'all'", editable = "packages/microtools-ratelimit" },
+    { name = "microtools-ratelimit", marker = "extra == 'ratelimit'", editable = "packages/microtools-ratelimit" },
+    { name = "microtools-rbac", marker = "extra == 'all'", editable = "packages/microtools-rbac" },
+    { name = "microtools-rbac", marker = "extra == 'rbac'", editable = "packages/microtools-rbac" },
+    { name = "microtools-settings", marker = "extra == 'all'", editable = "packages/microtools-settings" },
+    { name = "microtools-settings", marker = "extra == 'settings'", editable = "packages/microtools-settings" },
+    { name = "microtools-webhooks", marker = "extra == 'all'", editable = "packages/microtools-webhooks" },
+    { name = "microtools-webhooks", marker = "extra == 'webhooks'", editable = "packages/microtools-webhooks" },
+]
+provides-extras = ["audit", "notify", "settings", "auth", "rbac", "files", "webhooks", "billing", "orgs", "ratelimit", "ai", "all"]
+
+[[package]]
 name = "microtools-ai"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-ai" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -960,7 +1045,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-audit"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-audit" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -976,7 +1061,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-auth"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-auth" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -992,7 +1077,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-billing"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-billing" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1008,19 +1093,12 @@ requires-dist = [
 
 [[package]]
 name = "microtools-core"
-version = "2.0.2"
+version = "3.0.0"
 source = { editable = "packages/microtools-core" }
-dependencies = [
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "django", specifier = ">=5.0" }]
 
 [[package]]
 name = "microtools-files"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-files" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1036,7 +1114,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-notify"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-notify" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1052,7 +1130,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-orgs"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-orgs" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1068,7 +1146,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-ratelimit"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-ratelimit" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1084,7 +1162,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-rbac"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-rbac" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1100,7 +1178,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-settings"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-settings" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1116,7 +1194,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-webhooks"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/microtools-webhooks" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },

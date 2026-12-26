@@ -4,14 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "microtools-core"
-version = "2.0.2"
-description = "All-in-one modular Clean Architecture Django plugin suite (core, audit, notify, settings, auth, rbac, files, webhooks, billing, orgs, ratelimit, ai)."
+version = "3.0.0"
+description = "Core contracts, plugin registry, event buses, and AI skill CLI for Microtools."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-dependencies = [
-    "django>=5.0",
-]
+dependencies = []
 
 [project.scripts]
 microtools-skill = "microtools_core.skill_cli:main"
