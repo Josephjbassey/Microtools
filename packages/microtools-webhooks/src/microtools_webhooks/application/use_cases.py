@@ -75,3 +75,64 @@ class DispatchWebhookUseCase:
                 )
             )
         return deliveries
+from dataclasses import dataclass
+from typing import Any
+
+from microtools_core.ports.event_bus import EventBusPort
+
+from microtools_webhooks.application.ports import InboundWebhookRepositoryPort
+from microtools_webhooks.domain.entities import InboundWebhookEvent
+
+
+@dataclass(frozen=True)
+class IngestInboundWebhookCommand:
+    provider: str
+    external_event_id: str
+    event_type: str
+    raw_body: bytes
+    signature: str
+    secret: str
+    payload: dict[str, Any]
+
+
+class IngestInboundWebhookUseCase:
+    """Verify HMAC signature and deduplicate inbound webhooks atomically."""
+
+    def __init__(
+        self,
+        repo: InboundWebhookRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._repo = repo
+        self._event_bus = event_bus
+
+    def execute(self, cmd: IngestInboundWebhookCommand) -> bool:
+        expected = sign_payload(cmd.secret, cmd.raw_body)
+        provided = cmd.signature.removeprefix("sha256=")
+        if not hmac.compare_digest(expected, provided):
+            raise PermissionError("Invalid inbound webhook signature.")
+
+        is_new = self._repo.record_once(
+            InboundWebhookEvent(
+                provider=cmd.provider,
+                external_event_id=cmd.external_event_id,
+                event_type=cmd.event_type,
+                payload=cmd.payload,
+                received_at=datetime.now(UTC),
+            )
+        )
+        if not is_new:
+            return False
+
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name=f"webhooks.inbound.{cmd.provider}.{cmd.event_type}",
+                    payload={
+                        "external_event_id": cmd.external_event_id,
+                        **cmd.payload,
+                    },
+                    source_plugin="webhooks",
+                )
+            )
+        return True

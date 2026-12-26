@@ -26,3 +26,17 @@ class WebhookDeliveryModel(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event_name} -> {self.status}"
+
+
+class InboundWebhookEventModel(models.Model):
+    provider = models.CharField(max_length=64)
+    external_event_id = models.CharField(max_length=128)
+    event_type = models.CharField(max_length=128)
+    payload = models.JSONField(default=dict, blank=True)
+    received_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        unique_together = (("provider", "external_event_id"),)
+
+    def __str__(self) -> str:
+        return f"{self.provider}:{self.external_event_id}"

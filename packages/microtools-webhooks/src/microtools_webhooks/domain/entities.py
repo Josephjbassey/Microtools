@@ -35,3 +35,13 @@ class WebhookDelivery:
     status: DeliveryStatus
     response_code: int | None
     delivered_at: datetime
+from typing import Any
+
+
+@dataclass(frozen=True)
+class InboundWebhookEvent:
+    provider: str
+    external_event_id: str
+    event_type: str
+    payload: dict[str, Any]
+    received_at: datetime

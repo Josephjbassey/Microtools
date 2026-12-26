@@ -75,3 +75,22 @@ class DjangoWebhookRepository:
             )
             for r in rows
         ]
+from django.db import IntegrityError
+
+from microtools_webhooks.django_app.models import InboundWebhookEventModel
+from microtools_webhooks.domain.entities import InboundWebhookEvent
+
+
+class DjangoInboundWebhookRepository:
+    def record_once(self, event: InboundWebhookEvent) -> bool:
+        try:
+            InboundWebhookEventModel.objects.create(
+                provider=event.provider,
+                external_event_id=event.external_event_id,
+                event_type=event.event_type,
+                payload=event.payload,
+                received_at=event.received_at,
+            )
+        except IntegrityError:
+            return False
+        return True
