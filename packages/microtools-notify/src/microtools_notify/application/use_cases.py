@@ -15,6 +15,7 @@ from microtools_notify.domain.entities import (
     NotificationChannel,
     NotificationStatus,
 )
+from microtools_notify.domain.templates import BUILTIN_TEMPLATES
 
 
 @dataclass(frozen=True)
@@ -84,3 +85,32 @@ class ListNotificationsUseCase:
         if limit <= 0:
             raise ValueError("Limit must be greater than zero.")
         return self._repo.list_for_recipient(recipient=recipient, limit=limit)
+
+
+@dataclass(frozen=True)
+class RenderAndSendCommand:
+    recipient: str
+    channel: NotificationChannel
+    template_name: str
+    context: dict[str, str]
+    metadata: dict[str, Any] | None = None
+
+
+class RenderAndSendNotificationUseCase:
+    def __init__(self, sender_use_case: SendNotificationUseCase) -> None:
+        self._sender_use_case = sender_use_case
+
+    def execute(self, cmd: RenderAndSendCommand) -> Notification:
+        template = BUILTIN_TEMPLATES.get(cmd.template_name)
+        if template is None:
+            raise ValueError(f"Unknown notification template '{cmd.template_name}'.")
+        subject, body = template.render(cmd.context)
+        return self._sender_use_case.execute(
+            SendNotificationCommand(
+                recipient=cmd.recipient,
+                channel=cmd.channel,
+                subject=subject,
+                body=body,
+                metadata=cmd.metadata,
+            )
+        )
