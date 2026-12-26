@@ -1,7 +1,6 @@
 from datetime import datetime
 
 import pytest
-
 from microtools_auth.application.use_cases import (
     CreateOtpUseCase,
     DeleteAccountGdprUseCase,
