@@ -31,3 +31,18 @@ class Subscription:
     status: SubscriptionStatus
     started_at: datetime
     canceled_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class CreditTransaction:
+    tx_id: str
+    account_id: str
+    delta: int
+    reason: str
+    created_at: datetime
+
+    def __post_init__(self) -> None:
+        if not self.account_id.strip():
+            raise ValueError("account_id cannot be empty.")
+        if self.delta == 0:
+            raise ValueError("Credit delta cannot be zero.")

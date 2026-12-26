@@ -91,3 +91,96 @@ class CancelSubscriptionUseCase:
                 )
             )
         return canceled
+from microtools_billing.application.ports import CreditLedgerPort
+from microtools_billing.domain.entities import CreditTransaction
+
+
+class InsufficientCreditsError(ValueError):
+    """Raised when attempting to consume more credits than available."""
+
+
+class GrantCreditsUseCase:
+    def __init__(
+        self,
+        ledger: CreditLedgerPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._ledger = ledger
+        self._event_bus = event_bus
+
+    def execute(self, account_id: str, amount: int, reason: str = "grant") -> int:
+        if amount <= 0:
+            raise ValueError("Grant amount must be positive.")
+        self._ledger.record(
+            CreditTransaction(
+                tx_id=str(uuid4()),
+                account_id=account_id,
+                delta=amount,
+                reason=reason,
+                created_at=datetime.now(UTC),
+            )
+        )
+        balance = self._ledger.get_balance(account_id)
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="billing.credits_granted",
+                    payload={"account_id": account_id, "amount": amount, "balance": balance},
+                    source_plugin="billing",
+                )
+            )
+        return balance
+
+
+class ConsumeCreditsUseCase:
+    def __init__(
+        self,
+        ledger: CreditLedgerPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._ledger = ledger
+        self._event_bus = event_bus
+
+    def execute(self, account_id: str, amount: int, reason: str = "usage") -> int:
+        if amount <= 0:
+            raise ValueError("Consume amount must be positive.")
+        current = self._ledger.get_balance(account_id)
+        if current < amount:
+            raise InsufficientCreditsError(
+                f"Insufficient credits: have {current}, need {amount}."
+            )
+        self._ledger.record(
+            CreditTransaction(
+                tx_id=str(uuid4()),
+                account_id=account_id,
+                delta=-amount,
+                reason=reason,
+                created_at=datetime.now(UTC),
+            )
+        )
+        balance = self._ledger.get_balance(account_id)
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="billing.credits_consumed",
+                    payload={"account_id": account_id, "amount": amount, "balance": balance},
+                    source_plugin="billing",
+                )
+            )
+            if balance == 0:
+                self._event_bus.publish(
+                    DomainEvent(
+                        name="billing.credits_depleted",
+                        payload={"account_id": account_id},
+                        source_plugin="billing",
+                    )
+                )
+        return balance
+
+
+class GetCreditBalanceUseCase:
+    def __init__(self, ledger: CreditLedgerPort) -> None:
+        self._ledger = ledger
+
+    def execute(self, account_id: str) -> int:
+        return self._ledger.get_balance(account_id)

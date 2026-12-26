@@ -58,3 +58,31 @@ class DjangoBillingRepository:
             started_at=row.started_at,
             canceled_at=row.canceled_at,
         )
+from django.db.models import Sum
+
+from microtools_billing.django_app.models import CreditTransactionModel
+from microtools_billing.domain.entities import CreditTransaction
+
+
+class DjangoCreditLedger:
+    def record(self, tx: CreditTransaction) -> CreditTransaction:
+        row = CreditTransactionModel.objects.create(
+            tx_id=tx.tx_id,
+            account_id=tx.account_id,
+            delta=tx.delta,
+            reason=tx.reason,
+            created_at=tx.created_at,
+        )
+        return CreditTransaction(
+            tx_id=row.tx_id,
+            account_id=row.account_id,
+            delta=row.delta,
+            reason=row.reason,
+            created_at=row.created_at,
+        )
+
+    def get_balance(self, account_id: str) -> int:
+        agg = CreditTransactionModel.objects.filter(account_id=account_id).aggregate(
+            total=Sum("delta")
+        )
+        return int(agg["total"] or 0)
