@@ -58,6 +58,7 @@ class DjangoBillingRepository:
             started_at=row.started_at,
             canceled_at=row.canceled_at,
         )
+from django.db import transaction
 from django.db.models import Sum
 
 from microtools_billing.django_app.models import CreditTransactionModel
@@ -86,3 +87,21 @@ class DjangoCreditLedger:
             total=Sum("delta")
         )
         return int(agg["total"] or 0)
+
+    def consume_atomic(self, tx: CreditTransaction) -> int:
+        with transaction.atomic():
+            rows = CreditTransactionModel.objects.select_for_update().filter(
+                account_id=tx.account_id
+            )
+            current = int(rows.aggregate(total=Sum("delta"))["total"] or 0)
+            needed = -tx.delta
+            if current < needed:
+                raise ValueError(f"Insufficient credits: have {current}, need {needed}.")
+            CreditTransactionModel.objects.create(
+                tx_id=tx.tx_id,
+                account_id=tx.account_id,
+                delta=tx.delta,
+                reason=tx.reason,
+                created_at=tx.created_at,
+            )
+            return current + tx.delta

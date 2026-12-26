@@ -10,7 +10,14 @@ def recent_audits(request: HttpRequest) -> JsonResponse:
     if not request.user.is_staff:
         return JsonResponse({"error": "Forbidden"}, status=403)
 
-    limit = int(request.GET.get("limit", 50))
+    raw_limit = request.GET.get("limit", "50")
+    try:
+        limit = int(raw_limit)
+        if limit <= 0 or limit > 500:
+            raise ValueError("limit must be between 1 and 500")
+    except ValueError:
+        return JsonResponse({"error": "limit must be a positive integer (1..500)"}, status=400)
+
     entries = ListRecentAuditsUseCase(repo=DjangoAuditRepository()).execute(limit=limit)
     data = [
         {

@@ -144,21 +144,19 @@ class ConsumeCreditsUseCase:
     def execute(self, account_id: str, amount: int, reason: str = "usage") -> int:
         if amount <= 0:
             raise ValueError("Consume amount must be positive.")
-        current = self._ledger.get_balance(account_id)
-        if current < amount:
-            raise InsufficientCreditsError(
-                f"Insufficient credits: have {current}, need {amount}."
-            )
-        self._ledger.record(
-            CreditTransaction(
-                tx_id=str(uuid4()),
-                account_id=account_id,
-                delta=-amount,
-                reason=reason,
-                created_at=datetime.now(UTC),
-            )
+        tx = CreditTransaction(
+            tx_id=str(uuid4()),
+            account_id=account_id,
+            delta=-amount,
+            reason=reason,
+            created_at=datetime.now(UTC),
         )
-        balance = self._ledger.get_balance(account_id)
+        try:
+            balance = self._ledger.consume_atomic(tx)
+        except InsufficientCreditsError:
+            raise
+        except ValueError as exc:
+            raise InsufficientCreditsError(str(exc)) from exc
         if self._event_bus is not None:
             self._event_bus.publish(
                 DomainEvent(

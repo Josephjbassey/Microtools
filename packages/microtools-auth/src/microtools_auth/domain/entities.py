@@ -78,3 +78,31 @@ class ImpersonationSession:
             raise ValueError("impersonator_id and target_id cannot be empty.")
         if self.impersonator_id == self.target_id:
             raise ValueError("Cannot impersonate yourself.")
+
+
+@dataclass(frozen=True)
+class AuthUser:
+    user_id: str
+    email: str
+    password_hash: str
+    created_at: datetime
+    is_active: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.email.strip() or "@" not in self.email:
+            raise ValueError("Valid email is required.")
+
+
+@dataclass(frozen=True)
+class PasswordResetToken:
+    token_id: str
+    user_id: str
+    token_hash: str
+    expires_at: datetime
+    used_at: datetime | None = None
+
+    def is_expired(self, now: datetime) -> bool:
+        return now >= self.expires_at
+
+    def is_used(self) -> bool:
+        return self.used_at is not None

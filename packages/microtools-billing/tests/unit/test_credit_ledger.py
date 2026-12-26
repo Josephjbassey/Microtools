@@ -21,6 +21,15 @@ class InMemoryCreditLedger:
     def get_balance(self, account_id: str) -> int:
         return sum(t.delta for t in self._txs if t.account_id == account_id)
 
+    def consume_atomic(self, tx: CreditTransaction) -> int:
+        current = self.get_balance(tx.account_id)
+        if current < -tx.delta:
+            raise InsufficientCreditsError(
+                f"Insufficient credits: have {current}, need {-tx.delta}."
+            )
+        self._txs.append(tx)
+        return current + tx.delta
+
 
 def test_grant_consume_and_deplete_credits() -> None:
     ledger = InMemoryCreditLedger()

@@ -45,6 +45,9 @@ def test_api_key_flow_with_django_repo() -> None:
 
 @pytest.mark.django_db
 def test_magic_link_request_endpoint(client: Client) -> None:
+    bad = client.post("/auth/magic-link/request/", data="{bad", content_type="application/json")
+    assert bad.status_code == 400
+
     response = client.post(
         "/auth/magic-link/request/",
         data={"email": "api@example.com"},
@@ -52,3 +55,27 @@ def test_magic_link_request_endpoint(client: Client) -> None:
     )
     assert response.status_code == 201
     assert response.json()["email"] == "api@example.com"
+
+
+@pytest.mark.django_db
+def test_password_auth_endpoints_end_to_end(client: Client) -> None:
+    signup = client.post(
+        "/auth/signup/",
+        data={"email": "bob@example.com", "password": "strongpass123"},
+        content_type="application/json",
+    )
+    assert signup.status_code == 201
+
+    signin = client.post(
+        "/auth/signin/",
+        data={"email": "bob@example.com", "password": "strongpass123"},
+        content_type="application/json",
+    )
+    assert signin.status_code == 200
+
+    bad_signin = client.post(
+        "/auth/signin/",
+        data={"email": "bob@example.com", "password": "wrong"},
+        content_type="application/json",
+    )
+    assert bad_signin.status_code == 401

@@ -60,6 +60,12 @@ root_packages = [
     "microtools_settings",
     "microtools_auth",
     "microtools_rbac",
+    "microtools_files",
+    "microtools_webhooks",
+    "microtools_billing",
+    "microtools_orgs",
+    "microtools_ratelimit",
+    "microtools_ai",
 ]
 
 [[tool.importlinter.contracts]]
@@ -71,6 +77,12 @@ modules = [
     "microtools_settings",
     "microtools_auth",
     "microtools_rbac",
+    "microtools_files",
+    "microtools_webhooks",
+    "microtools_billing",
+    "microtools_orgs",
+    "microtools_ratelimit",
+    "microtools_ai",
 ]
 
 [[tool.importlinter.contracts]]
@@ -82,6 +94,12 @@ source_modules = [
     "microtools_settings.domain",
     "microtools_auth.domain",
     "microtools_rbac.domain",
+    "microtools_files.domain",
+    "microtools_webhooks.domain",
+    "microtools_billing.domain",
+    "microtools_orgs.domain",
+    "microtools_ratelimit.domain",
+    "microtools_ai.domain",
 ]
 forbidden_modules = [
     "django",
@@ -111,6 +129,12 @@ source_modules = [
     "microtools_settings.application",
     "microtools_auth.application",
     "microtools_rbac.application",
+    "microtools_files.application",
+    "microtools_webhooks.application",
+    "microtools_billing.application",
+    "microtools_orgs.application",
+    "microtools_ratelimit.application",
+    "microtools_ai.application",
 ]
 forbidden_modules = [
     "django",

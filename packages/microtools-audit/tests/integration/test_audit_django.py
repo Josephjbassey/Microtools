@@ -58,3 +58,21 @@ def test_recent_endpoint_requires_staff_and_returns_json(client: Client) -> None
     payload = response.json()
     assert len(payload["results"]) == 1
     assert payload["results"][0]["action"] == "billing.invoice_paid"
+
+    assert client.get("/audit/recent/?limit=abc").status_code == 400
+    assert client.get("/audit/recent/?limit=0").status_code == 400
+
+
+@pytest.mark.django_db
+def test_audit_redacts_sensitive_payload_fields() -> None:
+    get_event_bus().publish(
+        DomainEvent(
+            name="auth.magic_link_requested",
+            payload={"email": "a@b.com", "raw_token": "super-secret-token", "code": "123456"},
+            source_plugin="auth",
+        )
+    )
+    entry = AuditLog.objects.get(action="auth.magic_link_requested")
+    assert entry.metadata["raw_token"] == "[REDACTED]"
+    assert entry.metadata["code"] == "[REDACTED]"
+    assert entry.metadata["email"] == "a@b.com"

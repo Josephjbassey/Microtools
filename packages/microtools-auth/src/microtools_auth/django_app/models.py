@@ -29,3 +29,22 @@ class ApiKeyModel(models.Model):
 
     def __str__(self) -> str:
         return f"ApiKey({self.key_prefix}... - {self.name})"
+
+
+class AuthUserModel(models.Model):
+    user_id = models.CharField(max_length=64, unique=True)
+    email = models.EmailField(unique=True)
+    password_hash = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return self.email
+
+
+class PasswordResetTokenModel(models.Model):
+    token_id = models.CharField(max_length=64, unique=True)
+    user_id = models.CharField(max_length=64, db_index=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)

@@ -329,3 +329,168 @@ class StopImpersonationUseCase:
                     source_plugin="auth",
                 )
             )
+from microtools_auth.application.ports import (
+    PasswordHasherPort,
+    PasswordResetRepositoryPort,
+    UserRepositoryPort,
+)
+from microtools_auth.domain.entities import AuthUser, PasswordResetToken
+
+
+@dataclass(frozen=True)
+class SignUpCommand:
+    email: str
+    password: str
+
+
+class SignUpUseCase:
+    def __init__(
+        self,
+        users: UserRepositoryPort,
+        hasher: PasswordHasherPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._users = users
+        self._hasher = hasher
+        self._event_bus = event_bus
+
+    def execute(self, cmd: SignUpCommand) -> AuthUser:
+        email = cmd.email.strip().lower()
+        if len(cmd.password) < 8:
+            raise ValueError("Password must be at least 8 characters.")
+        if self._users.get_by_email(email) is not None:
+            raise ValueError("An account with this email already exists.")
+        user = self._users.save(
+            AuthUser(
+                user_id=str(uuid4()),
+                email=email,
+                password_hash=self._hasher.hash(cmd.password),
+                created_at=datetime.now(UTC),
+            )
+        )
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.user_registered",
+                    payload={"actor_id": user.user_id, "email": user.email},
+                    source_plugin="auth",
+                )
+            )
+        return user
+
+
+@dataclass(frozen=True)
+class SignInCommand:
+    email: str
+    password: str
+
+
+class SignInUseCase:
+    def __init__(
+        self,
+        users: UserRepositoryPort,
+        hasher: PasswordHasherPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._users = users
+        self._hasher = hasher
+        self._event_bus = event_bus
+
+    def execute(self, cmd: SignInCommand) -> AuthUser:
+        email = cmd.email.strip().lower()
+        user = self._users.get_by_email(email)
+        if user is None or not user.is_active or not self._hasher.verify(
+            cmd.password, user.password_hash
+        ):
+            raise ValueError("Invalid email or password.")
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.login_succeeded",
+                    payload={"actor_id": user.user_id, "email": user.email, "method": "password"},
+                    source_plugin="auth",
+                )
+            )
+        return user
+
+
+class RequestPasswordResetUseCase:
+    def __init__(
+        self,
+        users: UserRepositoryPort,
+        resets: PasswordResetRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._users = users
+        self._resets = resets
+        self._event_bus = event_bus
+
+    def execute(self, email: str, ttl_minutes: int = 30) -> tuple[PasswordResetToken, str] | None:
+        user = self._users.get_by_email(email.strip().lower())
+        if user is None:
+            return None
+        raw_token = secrets.token_urlsafe(32)
+        token = self._resets.save(
+            PasswordResetToken(
+                token_id=str(uuid4()),
+                user_id=user.user_id,
+                token_hash=_sha256(raw_token),
+                expires_at=datetime.now(UTC) + timedelta(minutes=ttl_minutes),
+            )
+        )
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.password_reset_requested",
+                    payload={
+                        "actor_id": user.user_id,
+                        "email": user.email,
+                        "raw_token": raw_token,
+                    },
+                    source_plugin="auth",
+                )
+            )
+        return token, raw_token
+
+
+@dataclass(frozen=True)
+class ResetPasswordCommand:
+    raw_token: str
+    new_password: str
+
+
+class ResetPasswordUseCase:
+    def __init__(
+        self,
+        users: UserRepositoryPort,
+        resets: PasswordResetRepositoryPort,
+        hasher: PasswordHasherPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._users = users
+        self._resets = resets
+        self._hasher = hasher
+        self._event_bus = event_bus
+
+    def execute(self, cmd: ResetPasswordCommand) -> None:
+        if len(cmd.new_password) < 8:
+            raise ValueError("Password must be at least 8 characters.")
+        token = self._resets.get_by_hash(_sha256(cmd.raw_token))
+        if token is None:
+            raise ValueError("Invalid password reset token.")
+        if token.is_used():
+            raise ValueError("Password reset token has already been used.")
+        now = datetime.now(UTC)
+        if token.is_expired(now):
+            raise ValueError("Password reset token has expired.")
+
+        self._users.update_password(token.user_id, self._hasher.hash(cmd.new_password))
+        self._resets.mark_used(token.token_id, now)
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.password_reset_completed",
+                    payload={"actor_id": token.user_id},
+                    source_plugin="auth",
+                )
+            )
