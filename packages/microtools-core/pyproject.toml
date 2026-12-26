@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "microtools-core"
-version = "2.0.1"
+version = "2.0.2"
 description = "All-in-one modular Clean Architecture Django plugin suite (core, audit, notify, settings, auth, rbac, files, webhooks, billing, orgs, ratelimit, ai)."
 readme = "README.md"
 license = "MIT"

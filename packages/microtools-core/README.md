@@ -1,23 +1,87 @@
-# Microtools
+# Microtools — Modular Clean Architecture Django Suite
 
-**All-in-one, Clean Architecture Django plugin suite.**  
-Install **one package** (`pip install microtools-core`) and enable only the modules your project needs—each works **independently** out of the box and **couples automatically** through a shared event bus without cross-app foreign keys or tight coupling.
-
----
-
-### Quick Navigation
-[Overview](#overview) · [1. Core](#1-microtools-core) · [2. Auth](#2-microtools-auth) · [3. Orgs](#3-microtools-orgs) · [4. RBAC](#4-microtools-rbac) · [5. Billing](#5-microtools-billing) · [6. Notify](#6-microtools-notify) · [7. Audit](#7-microtools-audit) · [8. Files](#8-microtools-files) · [9. Webhooks](#9-microtools-webhooks) · [10. Settings](#10-microtools-settings) · [11. RateLimit](#11-microtools-ratelimit) · [12. AI](#12-microtools-ai)
+> **One install. Twelve independent, production-ready Django modules.**  
+> Use any module **on its own**, or enable several together and let them **communicate automatically** through a shared event bus—without messy imports, cross-app foreign keys, or vendor lock-in.
 
 ---
 
-## Overview
+## Package Directory (Click to Jump)
 
-### Installation
+| # | Module | What It Solves | Jump To |
+|---|---|---|---|
+| 0 | **Overview & Architecture** | How Microtools works, Clean Architecture layers, & flows | [Read Overview](#how-microtools-works-for-everyone) |
+| 1 | **`microtools-core`** | Event Bus (`InMemory`, `Async`, `Outbox`), Registry, AI Skill CLI | [View `core`](#1-microtools-core) |
+| 2 | **`microtools-auth`** | Magic Links, API Keys, 6-Digit OTP, IP Tracking, Impersonation, GDPR | [View `auth`](#2-microtools-auth) |
+| 3 | **`microtools-orgs`** | Multi-Tenant Workspaces, Invites, Fail-Closed Query Guard | [View `orgs`](#3-microtools-orgs) |
+| 4 | **`microtools-rbac`** | Scoped Roles & Permissions (`owner`, `admin`, `member`, custom) | [View `rbac`](#4-microtools-rbac) |
+| 5 | **`microtools-billing`** | Plans, Subscriptions, Stripe/Paystack/Flutterwave, Credit Ledger | [View `billing`](#5-microtools-billing) |
+| 6 | **`microtools-notify`** | Email & In-App Notifications + Built-In Templates (No 3rd-Party Required) | [View `notify`](#6-microtools-notify) |
+| 7 | **`microtools-audit`** | Immutable Activity & Compliance Log (`*` Event Listener) | [View `audit`](#7-microtools-audit) |
+| 8 | **`microtools-files`** | File Uploads, Signed URLs, IDOR-Protected Downloads | [View `files`](#8-microtools-files) |
+| 9 | **`microtools-webhooks`** | Outbound HMAC-Signed Webhooks + Inbound Idempotency | [View `webhooks`](#9-microtools-webhooks) |
+| 10 | **`microtools-settings`** | Runtime Feature Flags & Dynamic App Settings | [View `settings`](#10-microtools-settings) |
+| 11 | **`microtools-ratelimit`** | Contextual Abuse & Spam Protection (User / Org / IP) | [View `ratelimit`](#11-microtools-ratelimit) |
+| 12 | **`microtools-ai`** | Swappable OpenAI / Anthropic / Gemini + Automatic Fallback + Metering | [View `ai`](#12-microtools-ai) |
+
+---
+
+## How Microtools Works (For Everyone)
+
+### Plain-English Mental Model
+Imagine building a house with **pre-wired smart appliances** instead of soldering wires from scratch:
+- **Each Microtool** (`auth`, `billing`, `notify`, `audit`, etc.) is a self-contained appliance.
+- **`microtools-core`** is the **power & message strip** in the wall.
+- When `auth` finishes signing up a user, it shouts `"auth.user_registered"` onto the bus.
+- `rbac` hears it and gives the user a `"member"` role; `notify` hears it and sends a welcome email; `audit` hears it and writes a compliance log.
+- If you uninstall `notify`, nothing crashes—`auth` and `audit` keep working normally.
+
+### Architecture Flow (Clean Architecture Layers)
+Every module separates **business rules** from **Django/database details** so your core logic is fast to test and easy to swap:
+
+```text
+  HTTP Request / Django View  (django_app/views.py)
+               |
+               v
+       Interface Adapter       (adapters/django_repo.py, email, gateways)
+               |
+               v
+     Application Use Case      (application/use_cases.py  <-- Pure Python)
+               |
+               +---> Domain Entity / Rules   (domain/entities.py <-- Pure Python)
+               |
+               +---> EventBusPort.publish()  -->  Other Subscribed Microtools
+```
+
+### End-to-End SaaS User Flow (Example: New Customer Onboarding)
+```text
+  [1. User submits email]
+           |
+           v
+  [2. microtools-ratelimit] ---> Too many tries? ---> [Block 429]
+           | (Allowed)
+           v
+  [3. microtools-auth]      ---> Creates Magic Link / OTP + logs IP
+           | (Verified -> emits "auth.login_succeeded")
+           v
+  [4. microtools-orgs]      ---> Creates Workspace + adds Owner
+           | (emits "orgs.created")
+           v
+  [5. microtools-rbac]      ---> Grants "owner" permissions for that Org
+           |
+           v
+  [6. microtools-billing]   ---> Charges Stripe/Paystack + grants Credits
+           | (emits "billing.subscription_created")
+           v
+  [7. microtools-notify]    ---> Emails Welcome Template (SMTP / Console)
+  [8. microtools-audit]     ---> Records every step in AuditLog automatically
+  [9. microtools-webhooks]  ---> Signs & sends event to external CRM
+```
+
+### Quick Installation & Setup
 ```bash
 pip install microtools-core
 ```
-
-### Enable Only What You Need (`settings.py`)
+Add only the modules you want to `settings.py`:
 ```python
 INSTALLED_APPS = [
     # Django built-ins...
@@ -34,67 +98,93 @@ INSTALLED_APPS = [
     "microtools_ai.django_app",
 ]
 ```
-Run `python manage.py migrate` and mount any URLs you want in `urls.py`.
+Run `python manage.py migrate`.
 
 ---
 
 ## 1. `microtools-core`
-**The backbone that connects everything without creating dependencies between plugins.**
+**The shared backbone: Event Bus, Plugin Registry, and Bundled AI Skill.**
 
-- **What it does:** Provides the `DomainEvent` envelope, `PluginRegistry` (so Django knows which plugins are installed), and three swappable `EventBusPort` implementations:
-  - `InMemoryEventBus` (default): runs handlers immediately in the same request—zero setup.
-  - `AsyncTaskEventBus`: runs handlers in a background thread pool so emails/webhooks don't slow down HTTP responses.
-  - `OutboxEventBus`: saves events to a durable outbox store so nothing is lost if the server restarts (no Redis required).
-- **Bundled AI Skill:** Run `microtools-skill --install .gemini/skills/microtools` to give your AI coding agent the full Microtools architecture guide.
+- **Logic Flow:**
+  1. `AppConfig.ready()` registers each installed plugin's `PluginManifest` in `PluginRegistry`.
+  2. Producers call `get_event_bus().publish(DomainEvent(...))`.
+  3. Consumers subscribe to exact names (`"billing.subscription_created"`) or `"*"` (everything).
+- **Three Built-In Event Buses:**
+  - `InMemoryEventBus` — instant, synchronous (default).
+  - `AsyncTaskEventBus` — background `ThreadPoolExecutor` (non-blocking HTTP requests).
+  - `OutboxEventBus` — durable queue with `.drain()` and failure tracking (zero Redis required).
 
 <details>
-<summary><strong>How to use &amp; implement microtools-core</strong></summary>
+<summary><strong>Pseudocode &amp; Implementation Example (core)</strong></summary>
 
-When one part of your app finishes an action (like creating an order or registering a user), emit a `DomainEvent`. Any installed plugin listening for that event reacts automatically:
+```text
+PSEUDOCODE:
+  bus = get_event_bus()
+  bus.subscribe("order.paid", send_receipt)
+  bus.publish(DomainEvent(name="order.paid", payload={"id": "123"}))
+```
 
 ```python
 from microtools_core.domain.events import DomainEvent
-from microtools_core.runtime import get_event_bus
+from microtools_core.runtime import get_event_bus, get_registry
 
-# Publish an event anywhere in your views or services
+# Inspect all active Microtools in your project
+print([p.name for p in get_registry().list_all()])
+
+# Emit a custom event that Audit and Webhooks will automatically capture
 get_event_bus().publish(
     DomainEvent(
         name="auth.user_registered",
-        payload={"actor_id": "user-42", "email": "alice@example.com"},
+        payload={"actor_id": "u-1", "email": "alice@example.com"},
         source_plugin="accounts",
     )
 )
-# -> microtools-audit logs it, microtools-notify sends a welcome email,
-#    and microtools-rbac assigns the default "member" role automatically.
 ```
+Install the bundled AI agent skill in any repo: `microtools-skill --install .gemini/skills/microtools`.
 
 </details>
 
 ---
 
 ## 2. `microtools-auth`
-**Passwordless magic links, scoped API keys, 6-digit OTP/MFA, IP session tracking, audited impersonation, and GDPR account deletion.**
+**Passwordless magic links, API keys, 6-digit OTP/MFA, IP tracking, support impersonation, and GDPR deletion.**
 
-- **What it does:** Replaces repetitive auth boilerplate with secure, SHA-256 hashed tokens and keys (never stored in plaintext).
-- **Endpoints:** `POST /auth/magic-link/request/`, `POST /auth/magic-link/verify/`
+- **User Flow:** User enters email -> receives single-use link or 6-digit OTP -> verifies -> session IP is logged.
+- **Security:** Tokens, OTPs, and API keys are **SHA-256 hashed** before saving; raw secrets are never stored in the database.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-auth</strong></summary>
+<summary><strong>Pseudocode, Flow &amp; Implementation Example (auth)</strong></summary>
 
-1. **Magic-Link Sign-In:** `CreateMagicLinkUseCase` generates a single-use token with a 15-minute expiry, stores only its SHA-256 hash, and emits `auth.magic_link_requested` so `microtools-notify` can email the link. `VerifyMagicLinkUseCase` checks expiry and single-use, then emits `auth.login_succeeded`.
-2. **API Keys:** `CreateApiKeyUseCase` generates an `mt_...` key, returns the raw key once to show the user, and saves only the prefix + hash. Use `VerifyApiKeyUseCase` in your API middleware to authenticate requests.
-3. **OTP / MFA & IP Tracking:** `CreateOtpUseCase` / `VerifyOtpUseCase` handle 6-digit verification codes, while `RecordLoginSessionUseCase` logs the user's IP address and User-Agent.
-4. **Support Impersonation & GDPR:** `StartImpersonationUseCase` lets support staff view a customer's account while recording both `actor_id` and `subject_id` in `microtools-audit`. `DeleteAccountGdprUseCase` deletes the user's sessions and emits `auth.user_deleted` so other plugins can purge their data.
+```text
+MAGIC LINK FLOW:
+  raw_token = random_32_bytes()
+  save(hash=sha256(raw_token), expires_at=now + 15m)
+  emit("auth.magic_link_requested", email, raw_token)
+  ---
+  on verify(raw_token):
+    find by sha256(raw_token) -> check not used & not expired -> mark_used()
+    emit("auth.login_succeeded")
+```
 
 ```python
 from microtools_auth.adapters.django_repo import DjangoMagicLinkRepository
-from microtools_auth.application.use_cases import CreateMagicLinkCommand, CreateMagicLinkUseCase
+from microtools_auth.application.use_cases import (
+    CreateMagicLinkCommand,
+    CreateMagicLinkUseCase,
+    VerifyMagicLinkUseCase,
+)
 from microtools_core.runtime import get_event_bus
 
-token, raw_token = CreateMagicLinkUseCase(
-    repo=DjangoMagicLinkRepository(),
-    event_bus=get_event_bus(),
-).execute(CreateMagicLinkCommand(email="alice@example.com", ttl_minutes=15))
+repo = DjangoMagicLinkRepository()
+bus = get_event_bus()
+
+# Step 1: Request link
+token, raw_token = CreateMagicLinkUseCase(repo=repo, event_bus=bus).execute(
+    CreateMagicLinkCommand(email="alice@example.com", ttl_minutes=15)
+)
+
+# Step 2: Verify link when user clicks it
+verified = VerifyMagicLinkUseCase(repo=repo, event_bus=bus).execute(raw_token)
 ```
 
 </details>
@@ -102,16 +192,19 @@ token, raw_token = CreateMagicLinkUseCase(
 ---
 
 ## 3. `microtools-orgs`
-**Multi-tenant organizations, team invitations, memberships, and a fail-closed query guard.**
+**Multi-tenant workspaces, team invitations, and fail-closed tenant isolation.**
 
-- **What it does:** Gives your SaaS B2B workspaces (`Organization`), team roles (`Membership`), email invitations (`Invitation`), and `TenantScopedManager`—a Django manager that raises `TenantContextError` if you ever forget to scope a query to an `org_id`.
+- **Logic Flow:** Every business/workspace gets a unique `org_id`. Invitations convert atomically into `Membership` records (preventing duplicate accepts). `TenantScopedManager` blocks any query run outside `with use_tenant(org_id):`.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-orgs</strong></summary>
+<summary><strong>Pseudocode &amp; Implementation Example (orgs)</strong></summary>
 
-1. **Onboard a Workspace:** `CreateOrgUseCase` creates the organization and automatically adds the creator as `"owner"`.
-2. **Invite Teammates:** `InviteMemberUseCase` creates an invite (`orgs.invite_created`) and `AcceptInvitationUseCase` converts it into a membership while preventing duplicate accepts.
-3. **Prevent Cross-Tenant Data Leaks:** Attach `objects = TenantScopedManager()` to any model with an `org_id` field, then wrap your view logic in `with use_tenant(org_id):`—unscoped queries fail closed automatically.
+```text
+TENANT GUARD FLOW:
+  with use_tenant("org-123"):
+      Model.objects.all()  # automatically adds .filter(org_id="org-123")
+  Model.objects.all()      # outside context -> raises TenantContextError!
+```
 
 ```python
 from microtools_orgs.adapters.django_repo import DjangoOrgRepository
@@ -123,7 +216,7 @@ org = CreateOrgUseCase(repo=DjangoOrgRepository()).execute(
 )
 
 with use_tenant(org.org_id):
-    # Every TenantScopedManager query inside this block is filtered to org.org_id
+    # Safe, isolated tenant queries here
     ...
 ```
 
@@ -132,15 +225,12 @@ with use_tenant(org.org_id):
 ---
 
 ## 4. `microtools-rbac`
-**Scoped Role-Based Access Control (RBAC) for users and teams.**
+**Scoped Role-Based Access Control (RBAC).**
 
-- **What it does:** Lets you define roles with granular permissions (e.g., `"invoices:write"`, `"*"` for admins) and assign them globally (`"*"`) or per-organization (`org_id`).
-- **Endpoints:** `GET /rbac/check/?subject_id=...&permission=...&scope=...` (auth-guarded).
+- **Logic Flow:** Roles hold a set of permissions (e.g. `{"invoices:read", "invoices:write"}` or `{"*"}`). Assignments link `(subject_id, role_name, scope)` so a user can be `"owner"` in Org A and `"viewer"` in Org B.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-rbac</strong></summary>
-
-Define roles at startup or during onboarding using `ensure_role`, assign them with `AssignRoleUseCase`, and protect your views with `CheckPermissionUseCase`:
+<summary><strong>Implementation Example (rbac)</strong></summary>
 
 ```python
 from microtools_rbac.adapters.django_repo import DjangoRbacRepository
@@ -152,13 +242,12 @@ from microtools_rbac.application.use_cases import (
 )
 
 repo = DjangoRbacRepository()
-ensure_role(repo, "editor", frozenset({"articles:read", "articles:write"}))
+ensure_role(repo, "editor", frozenset({"docs:read", "docs:write"}))
 AssignRoleUseCase(repo=repo).execute(
     AssignRoleCommand(subject_id="user-1", role_name="editor", scope="org-1")
 )
 
-if not CheckPermissionUseCase(repo=repo).execute("user-1", "articles:write", scope="org-1"):
-    raise PermissionError("Access denied")
+allowed = CheckPermissionUseCase(repo=repo).execute("user-1", "docs:write", scope="org-1")
 ```
 
 </details>
@@ -166,19 +255,18 @@ if not CheckPermissionUseCase(repo=repo).execute("user-1", "articles:write", sco
 ---
 
 ## 5. `microtools-billing`
-**Subscriptions, Stripe/Paystack/Flutterwave gateways, automatic test/live switching, fallback routing, and a usage-based credit ledger.**
+**Subscriptions, Stripe/Paystack/Flutterwave gateways, automatic test/live switching, fallback routing, and credit ledger.**
 
-- **What it does:** Handles flat-rate SaaS plans, multi-gateway payments (with automatic fallback if your primary gateway times out), and atomic credit balances for AI/API usage.
+- **Logic Flow:**
+  1. `SmartPaymentRouter` inspects `is_production` (`not settings.DEBUG`) to choose `test_keys` or `live_keys`.
+  2. If the primary gateway fails, it automatically retries with your `fallback` gateway.
+  3. `ConsumeCreditsUseCase` checks balance >= amount, writes an append-only negative `CreditTransaction`, and emits `billing.credits_depleted` when balance hits `0`.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-billing</strong></summary>
-
-1. **Multi-Gateway Routing:** `SmartPaymentRouter` selects `test_keys` in development (`DEBUG=True`) and `live_keys` in production (`DEBUG=False`), and falls back to your secondary gateway automatically if the primary fails.
-2. **Subscriptions:** `SubscribeUseCase` charges paid plans and emits `billing.subscription_created`.
-3. **Credit Ledger:** `GrantCreditsUseCase` adds credits on purchase/renewal; `ConsumeCreditsUseCase` atomically deducts credits and raises `InsufficientCreditsError` if the balance is too low.
+<summary><strong>Implementation Example (billing)</strong></summary>
 
 ```python
-from microtools_billing.adapters.django_repo import DjangoBillingRepository, DjangoCreditLedger
+from microtools_billing.adapters.django_repo import DjangoCreditLedger
 from microtools_billing.adapters.gateways import GatewayProvider, SmartPaymentRouter
 from microtools_billing.application.use_cases import ConsumeCreditsUseCase, GrantCreditsUseCase
 
@@ -191,8 +279,8 @@ router = SmartPaymentRouter(
 )
 
 ledger = DjangoCreditLedger()
-GrantCreditsUseCase(ledger=ledger).execute("org-1", amount=500, reason="pro_plan_grant")
-remaining = ConsumeCreditsUseCase(ledger=ledger).execute("org-1", amount=10, reason="ai_call")
+GrantCreditsUseCase(ledger=ledger).execute("org-1", amount=100, reason="starter_pack")
+balance = ConsumeCreditsUseCase(ledger=ledger).execute("org-1", amount=10, reason="api_usage")
 ```
 
 </details>
@@ -200,15 +288,12 @@ remaining = ConsumeCreditsUseCase(ledger=ledger).execute("org-1", amount=10, rea
 ---
 
 ## 6. `microtools-notify`
-**Email & In-App notifications with built-in templates (no third-party email API required).**
+**Email & In-App notifications with built-in templates (no third-party email service required).**
 
-- **What it does:** Sends emails through Django's built-in `send_mail()` (works with your own SMTP server or console backend) or saves in-app notifications directly to the database, using ready-made templates (`welcome`, `magic_link`, `otp`, `password_reset`, `org_invite`).
-- **Endpoints:** `GET /notify/recipient/?recipient=...` (IDOR-protected).
+- **Logic Flow:** `RenderAndSendNotificationUseCase` picks a built-in template (`welcome`, `magic_link`, `otp`, `password_reset`, `org_invite`), fills in your variables, sends via `DjangoEmailSender` (SMTP/Console) or `InAppNotificationSender` (DB), and logs `SENT` or `FAILED`.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-notify</strong></summary>
-
-Use `RenderAndSendNotificationUseCase` to render a built-in template and send it via email (`DjangoEmailSender`) or in-app (`InAppNotificationSender`):
+<summary><strong>Implementation Example (notify)</strong></summary>
 
 ```python
 from microtools_notify.adapters.django_email import DjangoEmailSender
@@ -220,10 +305,7 @@ from microtools_notify.application.use_cases import (
 )
 from microtools_notify.domain.entities import NotificationChannel
 
-send_uc = SendNotificationUseCase(
-    sender=DjangoEmailSender(),
-    repo=DjangoNotificationRepository(),
-)
+send_uc = SendNotificationUseCase(DjangoEmailSender(), DjangoNotificationRepository())
 RenderAndSendNotificationUseCase(send_uc).execute(
     RenderAndSendCommand(
         recipient="alice@example.com",
@@ -239,23 +321,20 @@ RenderAndSendNotificationUseCase(send_uc).execute(
 ---
 
 ## 7. `microtools-audit`
-**Immutable compliance and activity log.**
+**Immutable compliance & activity log.**
 
-- **What it does:** Automatically listens to `"*"` on `get_event_bus()` and records every event (`auth.*`, `orgs.*`, `billing.*`, `files.*`, `ai.*`) in a read-only `AuditLog` table. You can also record custom business events directly.
-- **Endpoints:** `GET /audit/recent/` (staff-only).
+- **Logic Flow:** Subscribes to `"*"` on `get_event_bus()` so every plugin action is automatically persisted in `AuditLog` (read-only in Admin; `GET /audit/recent/` is staff-only).
 
 <details>
-<summary><strong>How to use &amp; implement microtools-audit</strong></summary>
+<summary><strong>Implementation Example (audit)</strong></summary>
 
 ```python
 from microtools_audit.adapters.django_repo import DjangoAuditRepository
-from microtools_audit.application.use_cases import ListRecentAuditsUseCase, RecordAuditCommand, RecordAuditUseCase
+from microtools_audit.application.use_cases import RecordAuditCommand, RecordAuditUseCase
 
-repo = DjangoAuditRepository()
-RecordAuditUseCase(repo=repo).execute(
-    RecordAuditCommand(action="project.exported", actor_id="user-1", subject_id="proj-9")
+RecordAuditUseCase(repo=DjangoAuditRepository()).execute(
+    RecordAuditCommand(action="report.exported", actor_id="user-1", subject_id="rep-5")
 )
-recent = ListRecentAuditsUseCase(repo=repo).execute(limit=20)
 ```
 
 </details>
@@ -263,13 +342,12 @@ recent = ListRecentAuditsUseCase(repo=repo).execute(limit=20)
 ---
 
 ## 8. `microtools-files`
-**File uploads, metadata tracking, signed URLs, and IDOR-protected downloads.**
+**File uploads, signed URLs, and IDOR-protected access.**
 
-- **What it does:** Wraps Django's `default_storage` (local filesystem in dev, S3/R2 via `django-storages` in production) behind `FileStoragePort` and enforces `owner_id` checks on URL retrieval and deletion.
-- **Endpoints:** `GET /files/<file_id>/url/` (authenticated + owner-checked).
+- **Logic Flow:** Saves file bytes via `FileStoragePort` (local disk or S3/R2), records metadata, and enforces `owner_id` verification on `GetFileUrlUseCase` / `DeleteFileUseCase` so users cannot access other users' files.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-files</strong></summary>
+<summary><strong>Implementation Example (files)</strong></summary>
 
 ```python
 from microtools_files.adapters.django_repo import DjangoFileRepository
@@ -278,9 +356,8 @@ from microtools_files.application.use_cases import GetFileUrlUseCase, UploadFile
 
 storage, repo = DjangoFileStorage(), DjangoFileRepository()
 saved = UploadFileUseCase(storage=storage, repo=repo).execute(
-    UploadFileCommand(owner_id="user-1", filename="contract.pdf", content=b"...", content_type="application/pdf")
+    UploadFileCommand(owner_id="user-1", filename="invoice.pdf", content=b"...", content_type="application/pdf")
 )
-# Enforces owner_id match (raises PermissionError if another user requests it)
 url = GetFileUrlUseCase(storage=storage, repo=repo).execute(saved.file_id, owner_id="user-1")
 ```
 
@@ -289,14 +366,12 @@ url = GetFileUrlUseCase(storage=storage, repo=repo).execute(saved.file_id, owner
 ---
 
 ## 9. `microtools-webhooks`
-**Outbound HMAC-SHA256 signed webhooks and atomic inbound webhook deduplication.**
+**Outbound HMAC-SHA256 signed webhooks & atomic inbound deduplication.**
 
-- **What it does:**
-  - **Outbound:** Automatically signs and POSTs matching `DomainEvent`s to customer-configured webhook URLs (`X-Microtools-Signature: sha256=...`) and logs delivery status.
-  - **Inbound:** Verifies incoming Stripe/Paystack/custom signatures in constant time and uses a database unique constraint to guarantee duplicate webhook retries are safely ignored.
+- **Logic Flow:** Outbound signs payloads (`X-Microtools-Signature: sha256=...`) and records delivery status. Inbound checks signatures with constant-time `hmac.compare_digest` and uses a DB `unique_together` constraint so duplicate retries are safely ignored.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-webhooks</strong></summary>
+<summary><strong>Implementation Example (webhooks)</strong></summary>
 
 ```python
 from microtools_core.runtime import get_event_bus
@@ -324,13 +399,12 @@ is_new = IngestInboundWebhookUseCase(
 ---
 
 ## 10. `microtools-settings`
-**Dynamic runtime configuration and feature flags stored in your database.**
+**Dynamic runtime configuration & feature flags.**
 
-- **What it does:** Lets you toggle features or update config values at runtime without redeploying, with optional caching and automatic `settings.updated` audit events.
-- **Endpoints:** `GET /settings/<key>/` (staff-only).
+- **Logic Flow:** Stores typed JSON values by key in the DB with optional cache lookup and emits `settings.updated` on change (`GET /settings/<key>/` is staff-only).
 
 <details>
-<summary><strong>How to use &amp; implement microtools-settings</strong></summary>
+<summary><strong>Implementation Example (settings)</strong></summary>
 
 ```python
 from microtools_settings.adapters.django_repo import DjangoSettingsRepository
@@ -342,8 +416,8 @@ from microtools_settings.application.use_cases import (
 )
 
 repo = DjangoSettingsRepository()
-SetSettingUseCase(repo=repo).execute(SetSettingCommand(key="ai_assistant", value=True))
-enabled = IsFeatureEnabledUseCase(GetSettingUseCase(repo=repo)).execute("ai_assistant")
+SetSettingUseCase(repo=repo).execute(SetSettingCommand(key="new_checkout", value=True))
+enabled = IsFeatureEnabledUseCase(GetSettingUseCase(repo=repo)).execute("new_checkout")
 ```
 
 </details>
@@ -351,19 +425,18 @@ enabled = IsFeatureEnabledUseCase(GetSettingUseCase(repo=repo)).execute("ai_assi
 ---
 
 ## 11. `microtools-ratelimit`
-**Contextual rate limiting to stop OTP, magic-link, and free-tier abuse.**
+**Contextual rate limiting (User, Org, IP, or API key).**
 
-- **What it does:** Throttles by any context key (`otp:<user_id>`, `ai:<org_id>`, `ip:<addr>`) using Django's built-in cache (LocMem in dev, Redis in production) and emits `ratelimit.exceeded` when triggered.
+- **Logic Flow:** Tracks fixed-window counters in Django's cache (`LocMem` or `Redis`), emits `ratelimit.exceeded`, and raises `RateLimitExceededError` when the threshold is crossed.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-ratelimit</strong></summary>
+<summary><strong>Implementation Example (ratelimit)</strong></summary>
 
 ```python
 from microtools_ratelimit.adapters.django_cache import DjangoCacheRateLimiter
 from microtools_ratelimit.application.use_cases import CheckRateLimitUseCase
 from microtools_ratelimit.domain.entities import RateLimitRule
 
-# Allows 5 requests per 300 seconds for this user; raises RateLimitExceededError on #6
 CheckRateLimitUseCase(limiter=DjangoCacheRateLimiter()).execute(
     RateLimitRule(key=f"otp:{user_id}", limit=5, window_seconds=300)
 )
@@ -374,12 +447,12 @@ CheckRateLimitUseCase(limiter=DjangoCacheRateLimiter()).execute(
 ---
 
 ## 12. `microtools-ai`
-**Swappable LLM providers (OpenAI, Anthropic, Gemini) with automatic fallback and token metering.**
+**Swappable OpenAI, Anthropic, & Gemini providers with fallback and token metering.**
 
-- **What it does:** Gives you a single `CompletePromptUseCase` across OpenAI, Anthropic, and Gemini with zero extra SDK bloat, automatic fallback via `SmartLLMRouter`, and `ai.completion_succeeded` events (including `total_tokens`) for billing/audit tracking.
+- **Logic Flow:** `SmartLLMRouter` tries your primary provider and automatically falls back to your secondary provider on error. `CompletePromptUseCase` emits `ai.completion_succeeded` with `total_tokens` so `microtools-audit` and `microtools-billing` can track and meter usage.
 
 <details>
-<summary><strong>How to use &amp; implement microtools-ai</strong></summary>
+<summary><strong>Implementation Example (ai)</strong></summary>
 
 ```python
 from microtools_ai.adapters.providers import GeminiProvider, OpenAIProvider, SmartLLMRouter
@@ -396,7 +469,6 @@ resp = CompletePromptUseCase(provider=router, event_bus=get_event_bus()).execute
     actor_id="user-1",
     org_id="org-1",
 )
-print(resp.content, resp.total_tokens)
 ```
 
 </details>
