@@ -13,6 +13,7 @@ dependencies = [
     "microtools-webhooks",
     "microtools-billing",
     "microtools-orgs",
+    "djinn-ui>=0.1.12",
 ]
 
 [tool.uv.sources]
