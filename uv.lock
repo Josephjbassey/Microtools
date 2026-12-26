@@ -1008,8 +1008,15 @@ requires-dist = [
 
 [[package]]
 name = "microtools-core"
-version = "0.2.0"
+version = "2.0.2"
 source = { editable = "packages/microtools-core" }
+dependencies = [
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "django", specifier = ">=5.0" }]
 
 [[package]]
 name = "microtools-files"
