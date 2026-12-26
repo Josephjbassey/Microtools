@@ -944,7 +944,7 @@ wheels = [
 
 [[package]]
 name = "microtools-ai"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-ai" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -960,7 +960,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-audit"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-audit" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -976,7 +976,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-auth"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-auth" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -992,7 +992,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-billing"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-billing" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1008,12 +1008,12 @@ requires-dist = [
 
 [[package]]
 name = "microtools-core"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-core" }
 
 [[package]]
 name = "microtools-files"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-files" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1029,7 +1029,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-notify"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-notify" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1045,7 +1045,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-orgs"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-orgs" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1061,7 +1061,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-ratelimit"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-ratelimit" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1077,7 +1077,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-rbac"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-rbac" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1093,7 +1093,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-settings"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-settings" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1109,7 +1109,7 @@ requires-dist = [
 
 [[package]]
 name = "microtools-webhooks"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "packages/microtools-webhooks" }
 dependencies = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
