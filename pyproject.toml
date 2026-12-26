@@ -13,6 +13,7 @@ dependencies = [
     "microtools-webhooks",
     "microtools-billing",
     "microtools-orgs",
+    "microtools-ratelimit",
     "djinn-ui>=0.1.12",
 ]
 
@@ -27,6 +28,7 @@ microtools-files = { workspace = true }
 microtools-webhooks = { workspace = true }
 microtools-billing = { workspace = true }
 microtools-orgs = { workspace = true }
+microtools-ratelimit = { workspace = true }
 
 [tool.uv.workspace]
 members = ["packages/*"]

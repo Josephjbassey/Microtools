@@ -18,6 +18,7 @@ members = [
     "microtools-files",
     "microtools-notify",
     "microtools-orgs",
+    "microtools-ratelimit",
     "microtools-rbac",
     "microtools-settings",
     "microtools-webhooks",
@@ -1042,6 +1043,22 @@ requires-dist = [
 ]
 
 [[package]]
+name = "microtools-ratelimit"
+version = "0.1.0"
+source = { editable = "packages/microtools-ratelimit" }
+dependencies = [
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "microtools-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "django", specifier = ">=5.0" },
+    { name = "microtools-core", editable = "packages/microtools-core" },
+]
+
+[[package]]
 name = "microtools-rbac"
 version = "0.1.0"
 source = { editable = "packages/microtools-rbac" }
@@ -1102,6 +1119,7 @@ dependencies = [
     { name = "microtools-files" },
     { name = "microtools-notify" },
     { name = "microtools-orgs" },
+    { name = "microtools-ratelimit" },
     { name = "microtools-rbac" },
     { name = "microtools-settings" },
     { name = "microtools-webhooks" },
@@ -1127,6 +1145,7 @@ requires-dist = [
     { name = "microtools-files", editable = "packages/microtools-files" },
     { name = "microtools-notify", editable = "packages/microtools-notify" },
     { name = "microtools-orgs", editable = "packages/microtools-orgs" },
+    { name = "microtools-ratelimit", editable = "packages/microtools-ratelimit" },
     { name = "microtools-rbac", editable = "packages/microtools-rbac" },
     { name = "microtools-settings", editable = "packages/microtools-settings" },
     { name = "microtools-webhooks", editable = "packages/microtools-webhooks" },
