@@ -6,6 +6,8 @@ build-backend = "hatchling.build"
 name = "microtools-webhooks"
 version = "0.1.0"
 description = "Outbound webhook delivery and HMAC signing plugin for Microtools."
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
     "microtools-core>=0.1.0",
