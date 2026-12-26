@@ -146,3 +146,142 @@ class VerifyApiKeyUseCase:
         if api_key.is_revoked():
             raise ValueError("API key has been revoked.")
         return api_key
+from microtools_auth.application.ports import OtpRepositoryPort, SessionRepositoryPort
+from microtools_auth.domain.entities import LoginSession, OtpCode
+
+
+class CreateOtpUseCase:
+    def __init__(
+        self,
+        repo: OtpRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._repo = repo
+        self._event_bus = event_bus
+
+    def execute(
+        self,
+        subject_id: str,
+        purpose: str = "mfa",
+        ttl_minutes: int = 10,
+    ) -> tuple[OtpCode, str]:
+        raw_code = f"{secrets.randbelow(1_000_000):06d}"
+        now = datetime.now(UTC)
+        otp = self._repo.save(
+            OtpCode(
+                code_id=str(uuid4()),
+                subject_id=subject_id,
+                code_hash=_sha256(raw_code),
+                purpose=purpose,
+                expires_at=now + timedelta(minutes=ttl_minutes),
+            )
+        )
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.otp_requested",
+                    payload={
+                        "subject_id": subject_id,
+                        "purpose": purpose,
+                        "code": raw_code,
+                    },
+                    source_plugin="auth",
+                )
+            )
+        return otp, raw_code
+
+
+class VerifyOtpUseCase:
+    def __init__(
+        self,
+        repo: OtpRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._repo = repo
+        self._event_bus = event_bus
+
+    def execute(self, subject_id: str, raw_code: str, purpose: str = "mfa") -> OtpCode:
+        otp = self._repo.get_latest_by_subject(subject_id=subject_id, purpose=purpose)
+        if otp is None or otp.code_hash != _sha256(raw_code):
+            raise ValueError("Invalid OTP code.")
+        if otp.is_used():
+            raise ValueError("OTP code has already been used.")
+        now = datetime.now(UTC)
+        if otp.is_expired(now):
+            raise ValueError("OTP code has expired.")
+        self._repo.mark_used(otp.code_id, now)
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.otp_verified",
+                    payload={"subject_id": subject_id, "purpose": purpose},
+                    source_plugin="auth",
+                )
+            )
+        return OtpCode(
+            code_id=otp.code_id,
+            subject_id=otp.subject_id,
+            code_hash=otp.code_hash,
+            purpose=otp.purpose,
+            expires_at=otp.expires_at,
+            used_at=now,
+        )
+
+
+class RecordLoginSessionUseCase:
+    def __init__(
+        self,
+        repo: SessionRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._repo = repo
+        self._event_bus = event_bus
+
+    def execute(
+        self, subject_id: str, ip_address: str, user_agent: str = ""
+    ) -> LoginSession:
+        session = self._repo.save(
+            LoginSession(
+                session_id=str(uuid4()),
+                subject_id=subject_id,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                created_at=datetime.now(UTC),
+            )
+        )
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.session_recorded",
+                    payload={
+                        "subject_id": subject_id,
+                        "ip_address": ip_address,
+                    },
+                    source_plugin="auth",
+                )
+            )
+        return session
+
+
+class DeleteAccountGdprUseCase:
+    """Purge auth sessions and emit auth.user_deleted for cross-plugin GDPR cleanup."""
+
+    def __init__(
+        self,
+        session_repo: SessionRepositoryPort,
+        event_bus: EventBusPort | None = None,
+    ) -> None:
+        self._session_repo = session_repo
+        self._event_bus = event_bus
+
+    def execute(self, subject_id: str) -> int:
+        deleted_sessions = self._session_repo.delete_for_subject(subject_id)
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.user_deleted",
+                    payload={"subject_id": subject_id},
+                    source_plugin="auth",
+                )
+            )
+        return deleted_sessions
