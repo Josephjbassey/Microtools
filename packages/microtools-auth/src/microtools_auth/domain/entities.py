@@ -64,3 +64,17 @@ class LoginSession:
     ip_address: str
     user_agent: str
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class ImpersonationSession:
+    impersonator_id: str
+    target_id: str
+    read_only: bool
+    started_at: datetime
+
+    def __post_init__(self) -> None:
+        if not self.impersonator_id.strip() or not self.target_id.strip():
+            raise ValueError("impersonator_id and target_id cannot be empty.")
+        if self.impersonator_id == self.target_id:
+            raise ValueError("Cannot impersonate yourself.")

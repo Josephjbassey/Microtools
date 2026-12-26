@@ -285,3 +285,47 @@ class DeleteAccountGdprUseCase:
                 )
             )
         return deleted_sessions
+from microtools_auth.domain.entities import ImpersonationSession
+
+
+class StartImpersonationUseCase:
+    def __init__(self, event_bus: EventBusPort | None = None) -> None:
+        self._event_bus = event_bus
+
+    def execute(
+        self, impersonator_id: str, target_id: str, read_only: bool = True
+    ) -> ImpersonationSession:
+        session = ImpersonationSession(
+            impersonator_id=impersonator_id,
+            target_id=target_id,
+            read_only=read_only,
+            started_at=datetime.now(UTC),
+        )
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.impersonation_started",
+                    payload={
+                        "actor_id": impersonator_id,
+                        "subject_id": target_id,
+                        "read_only": read_only,
+                    },
+                    source_plugin="auth",
+                )
+            )
+        return session
+
+
+class StopImpersonationUseCase:
+    def __init__(self, event_bus: EventBusPort | None = None) -> None:
+        self._event_bus = event_bus
+
+    def execute(self, impersonator_id: str, target_id: str) -> None:
+        if self._event_bus is not None:
+            self._event_bus.publish(
+                DomainEvent(
+                    name="auth.impersonation_stopped",
+                    payload={"actor_id": impersonator_id, "subject_id": target_id},
+                    source_plugin="auth",
+                )
+            )
