@@ -57,7 +57,12 @@ def test_cross_plugin_coupling_auth_event_triggers_notify_and_audit() -> None:
 
 
 @pytest.mark.django_db
-def test_recipient_endpoint_returns_json(client: Client) -> None:
+def test_recipient_endpoint_returns_json_and_blocks_idor(client: Client) -> None:
+    from django.contrib.auth.models import User
+
+    owner = User.objects.create_user(username="api", email="api@example.com", password="pw")
+    other = User.objects.create_user(username="other", email="other@example.com", password="pw")
+
     use_case = SendNotificationUseCase(
         sender=DjangoEmailSender(),
         repo=DjangoNotificationRepository(),
@@ -71,6 +76,12 @@ def test_recipient_endpoint_returns_json(client: Client) -> None:
         )
     )
 
+    assert client.get("/notify/recipient/?recipient=api@example.com").status_code == 401
+
+    client.force_login(other)
+    assert client.get("/notify/recipient/?recipient=api@example.com").status_code == 403
+
+    client.force_login(owner)
     response = client.get("/notify/recipient/?recipient=api@example.com")
     assert response.status_code == 200
     data = response.json()

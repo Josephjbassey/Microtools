@@ -1,4 +1,5 @@
 import pytest
+from django.contrib.auth.models import User
 from django.test import Client
 from microtools_audit.django_app.models import AuditLog
 from microtools_core.runtime import get_event_bus
@@ -13,31 +14,31 @@ from microtools_settings.application.use_cases import (
 @pytest.mark.django_db
 def test_set_and_get_setting_with_django_repo() -> None:
     repo = DjangoSettingsRepository()
-    set_uc = SetSettingUseCase(repo=repo, event_bus=get_event_bus())
-    get_uc = GetSettingUseCase(repo=repo)
-
-    set_uc.execute(
-        SetSettingCommand(
-            key="feature.new_ui",
-            value=True,
-            actor_id="admin-1",
-        )
+    SetSettingUseCase(repo=repo, event_bus=get_event_bus()).execute(
+        SetSettingCommand(key="site_name", value="Microtools", actor_id="admin-1")
     )
 
-    assert get_uc.execute("feature.new_ui") is True
+    assert GetSettingUseCase(repo=repo).execute("site_name") == "Microtools"
     assert AuditLog.objects.filter(action="settings.updated").exists()
 
 
 @pytest.mark.django_db
-def test_get_setting_endpoint_returns_json_and_404(client: Client) -> None:
-    repo = DjangoSettingsRepository()
-    SetSettingUseCase(repo=repo).execute(
-        SetSettingCommand(key="site_name", value="Microtools")
+def test_get_setting_endpoint_requires_staff_and_returns_json(client: Client) -> None:
+    SetSettingUseCase(repo=DjangoSettingsRepository()).execute(
+        SetSettingCommand(key="beta_ui", value=True)
     )
 
-    ok_res = client.get("/settings/site_name/")
-    assert ok_res.status_code == 200
-    assert ok_res.json() == {"key": "site_name", "value": "Microtools"}
+    assert client.get("/settings/beta_ui/").status_code == 401
 
-    missing_res = client.get("/settings/does_not_exist/")
-    assert missing_res.status_code == 404
+    regular = User.objects.create_user(username="reg", password="pw")
+    client.force_login(regular)
+    assert client.get("/settings/beta_ui/").status_code == 403
+
+    staff = User.objects.create_user(username="staff", password="pw", is_staff=True)
+    client.force_login(staff)
+    resp = client.get("/settings/beta_ui/")
+    assert resp.status_code == 200
+    assert resp.json() == {"key": "beta_ui", "value": True}
+
+    missing = client.get("/settings/nonexistent/")
+    assert missing.status_code == 404

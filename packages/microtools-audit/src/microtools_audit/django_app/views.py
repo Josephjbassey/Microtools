@@ -5,6 +5,11 @@ from microtools_audit.application.use_cases import ListRecentAuditsUseCase
 
 
 def recent_audits(request: HttpRequest) -> JsonResponse:
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Forbidden"}, status=403)
+
     limit = int(request.GET.get("limit", 50))
     entries = ListRecentAuditsUseCase(repo=DjangoAuditRepository()).execute(limit=limit)
     data = [

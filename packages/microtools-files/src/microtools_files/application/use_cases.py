@@ -63,10 +63,17 @@ class GetFileUrlUseCase:
         self._storage = storage
         self._repo = repo
 
-    def execute(self, file_id: str, expires_in: int = 300) -> str:
+    def execute(
+        self,
+        file_id: str,
+        expires_in: int = 300,
+        owner_id: str | None = None,
+    ) -> str:
         entity = self._repo.get(file_id)
         if entity is None:
             raise ValueError(f"File '{file_id}' not found.")
+        if owner_id is not None and entity.owner_id != owner_id:
+            raise PermissionError("You do not have permission to access this file.")
         return self._storage.get_url(entity.storage_key, expires_in=expires_in)
 
 
@@ -81,10 +88,12 @@ class DeleteFileUseCase:
         self._repo = repo
         self._event_bus = event_bus
 
-    def execute(self, file_id: str) -> None:
+    def execute(self, file_id: str, owner_id: str | None = None) -> None:
         entity = self._repo.get(file_id)
         if entity is None:
             raise ValueError(f"File '{file_id}' not found.")
+        if owner_id is not None and entity.owner_id != owner_id:
+            raise PermissionError("You do not have permission to delete this file.")
         self._storage.delete(entity.storage_key)
         self._repo.delete(file_id)
         if self._event_bus is not None:

@@ -7,6 +7,11 @@ _MISSING = object()
 
 
 def get_setting_view(request: HttpRequest, key: str) -> JsonResponse:
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required"}, status=401)
+    if not request.user.is_staff:
+        return JsonResponse({"error": "Forbidden"}, status=403)
+
     use_case = GetSettingUseCase(repo=DjangoSettingsRepository())
     value = use_case.execute(key=key, default=_MISSING)
     if value is _MISSING:

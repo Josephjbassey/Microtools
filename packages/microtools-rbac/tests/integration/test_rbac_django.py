@@ -42,12 +42,23 @@ def test_auth_user_registered_assigns_default_member_role() -> None:
 
 @pytest.mark.django_db
 def test_check_permission_endpoint(client: Client) -> None:
+    from django.contrib.auth.models import User
+
+    user = User.objects.create_user(username="u2", password="pw")
+    other = User.objects.create_user(username="other", password="pw")
+
     repo = DjangoRbacRepository()
     ensure_role(repo, "viewer", frozenset({"docs:read"}))
     AssignRoleUseCase(repo=repo).execute(
-        AssignRoleCommand(subject_id="u-2", role_name="viewer")
+        AssignRoleCommand(subject_id=str(user.pk), role_name="viewer")
     )
 
-    resp = client.get("/rbac/check/?subject_id=u-2&permission=docs:read")
+    assert client.get(f"/rbac/check/?subject_id={user.pk}&permission=docs:read").status_code == 401
+
+    client.force_login(other)
+    assert client.get(f"/rbac/check/?subject_id={user.pk}&permission=docs:read").status_code == 403
+
+    client.force_login(user)
+    resp = client.get(f"/rbac/check/?subject_id={user.pk}&permission=docs:read")
     assert resp.status_code == 200
     assert resp.json()["allowed"] is True
